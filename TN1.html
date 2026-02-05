@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thí Nghiệm STEM: Xà Phòng Hóa (V8 - Pro Edition)</title>
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&family=Oswald:wght@500&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary-gold: #f1c40f;
+            --success-green: #2ecc71;
+            --danger-red: #e74c3c;
+            --bg-dark: #1a1a2e;
+        }
+
+        body {
+            font-family: 'Roboto', sans-serif;
+            background: radial-gradient(circle at center, #2c3e50 0%, #000000 100%);
+            color: #fff;
+            margin: 0;
+            height: 100vh;
+            display: flex;
+            overflow: hidden;
+        }
+
+        /* --- KHU VỰC BÊN TRÁI --- */
+        .left-zone {
+            width: 70%;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            border-right: 2px solid rgba(255,255,255,0.1);
+        }
+
+        .header-bar {
+            padding: 20px;
+            text-align: center;
+            background: rgba(0,0,0,0.4);
+            backdrop-filter: blur(5px);
+            z-index: 10;
+        }
+
+        .main-title { 
+            font-family: 'Oswald', sans-serif;
+            color: var(--primary-gold); 
+            font-size: 1.5rem; 
+            letter-spacing: 2px;
+            margin: 5px 0;
+        }
+
+        .sub-title { color: var(--success-green); font-size: 1.1rem; opacity: 0.9; }
+
+        /* TIẾN TRÌNH */
+        .stage-container { flex: 1; display: flex; position: relative; }
+
+        .explanation-sidebar {
+            width: 280px;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.05);
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .step-box {
+            padding: 15px;
+            border-radius: 12px;
+            background: rgba(255,255,255,0.05);
+            border-left: 4px solid #555;
+            transition: 0.4s;
+            opacity: 0.6;
+        }
+
+        .step-box.active {
+            opacity: 1;
+            background: rgba(243, 156, 18, 0.15);
+            border-left-color: var(--primary-gold);
+            transform: translateX(10px);
+        }
+
+        /* KHU VỰC ĐỒ HỌA 3D */
+        .visual-area {
+            flex: 1;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            padding-bottom: 80px;
+        }
+
+        /* Dụng cụ */
+        .apparatus { position: relative; width: 350px; height: 450px; }
+
+        /* Bát sứ */
+        .bowl {
+            position: absolute; top: 120px; left: 50px; width: 250px; height: 120px;
+            background: linear-gradient(135deg, #ffffff 0%, #d1d8e0 100%);
+            border-radius: 0 0 125px 125px;
+            box-shadow: inset 0 -15px 30px rgba(0,0,0,0.2), 0 20px 30px rgba(0,0,0,0.5);
+            border-top: 8px solid #f8f9fa;
+            overflow: hidden; z-index: 5;
+        }
+
+        /* Chất lỏng */
+        .liquid-layer {
+            position: absolute; width: 100%; bottom: 0;
+            transition: all 1.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        #layer-base { background: rgba(200, 214, 229, 0.4); height: 0; z-index: 1; }
+        #layer-oil { 
+            background: linear-gradient(to bottom, #f1c40f, #d35400); 
+            height: 0; z-index: 2; 
+            box-shadow: inset 0 10px 20px rgba(255,255,255,0.4);
+        }
+        #layer-soap {
+            position: absolute; top: 0; width: 100%; height: 0;
+            background: #fff; opacity: 0; z-index: 3;
+            background-image: radial-gradient(circle at 20% 30%, #f1f1f1 5%, transparent 20%),
+                              radial-gradient(circle at 80% 70%, #e0e0e0 10%, transparent 25%);
+            filter: blur(1px); transition: 2s;
+        }
+
+        /* Đũa thủy tinh */
+        #rod {
+            position: absolute; top: -50px; left: 170px; width: 10px; height: 250px;
+            background: rgba(255,255,255,0.3);
+            border: 1px solid rgba(255,255,255,0.5);
+            border-radius: 10px; z-index: 10;
+            backdrop-filter: blur(2px);
+            transform-origin: top center;
+        }
+        .stirring { animation: stir 1.2s infinite ease-in-out; }
+        @keyframes stir { 
+            0%, 100% { transform: rotate(-5deg) translateX(-10px); }
+            50% { transform: rotate(5deg) translateX(10px); }
+        }
+
+        /* Lửa */
+        #flame {
+            position: absolute; bottom: 85px; left: 155px; width: 40px; height: 70px;
+            background: radial-gradient(ellipse at bottom, #fff, #f1c40f, #e67e22, transparent);
+            border-radius: 50% 50% 20% 20%; filter: blur(2px);
+            animation: flicker 0.1s infinite alternate; display: none;
+        }
+        @keyframes flicker { 0% { transform: scale(1); opacity: 0.8; } 100% { transform: scale(1.1); opacity: 1; } }
+
+        /* Bếp và kiềng */
+        .tripod { position: absolute; top: 235px; left: 40px; width: 270px; height: 12px; background: #333; border-radius: 10px; z-index: 4; }
+        .burner { position: absolute; bottom: 10px; left: 135px; width: 80px; height: 80px; background: #555; border-radius: 10px; }
+
+        /* --- KHU VỰC BÊN PHẢI (CONTROL) --- */
+        .right-zone {
+            width: 30%;
+            background: #f8f9fa;
+            padding: 25px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            color: #333;
+        }
+
+        .chem-btn {
+            display: flex; align-items: center; gap: 15px;
+            padding: 15px; background: white; border: 2px solid #dee2e6;
+            border-radius: 12px; cursor: pointer; transition: 0.2s;
+            font-weight: bold; text-align: left;
+        }
+        .chem-btn:hover:not(:disabled) { border-color: var(--primary-gold); background: #fffdf0; transform: translateY(-2px); }
+        .chem-btn:disabled { opacity: 0.5; cursor: not-allowed; background: #eee; }
+        .chem-btn i { font-size: 1.5rem; }
+
+        #formula-box {
+            position: absolute; top: 20px; width: 80%; left: 10%;
+            background: rgba(0,0,0,0.85); padding: 15px; border-radius: 10px;
+            border: 1px solid var(--primary-gold); display: none; z-index: 100;
+        }
+
+        .reset-btn {
+            margin-top: auto; padding: 15px; background: var(--danger-red);
+            color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold;
+        }
+
+        /* Đáp án Modal */
+        .modal {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.8);
+            display: none; justify-content: center; align-items: center; z-index: 1000;
+        }
+        .modal-content { background: white; color: #333; padding: 30px; border-radius: 15px; max-width: 400px; text-align: center; }
+    </style>
+</head>
+<body>
+
+<div class="left-zone">
+    <div class="header-bar">
+        <div class="main-title">PHÒNG THÍ NGHIỆM ẢO: SAPONIFICATION</div>
+        <div class="sub-title">Khám phá quá trình tạo ra xà phòng từ chất béo</div>
+    </div>
+
+    <div class="stage-container">
+        <div class="explanation-sidebar">
+            <div id="step-1" class="step-box active"><b>01. Chuẩn bị</b><br><small>Cho nguyên liệu vào bát sứ</small></div>
+            <div id="step-2" class="step-box"><b>02. Thủy phân</b><br><small>Đun nóng và khuấy đều hỗn hợp</small></div>
+            <div id="step-3" class="step-box"><b>03. Tách sản phẩm</b><br><small>Dùng NaCl để kết tinh xà phòng</small></div>
+            
+            <div id="hint-text" style="color: var(--primary-gold); font-style: italic; font-size: 0.9rem; margin-top: 20px;">
+                💡 Hãy bắt đầu bằng việc thêm Dầu ăn vào bát sứ.
+            </div>
+        </div>
+
+        <div class="visual-area">
+            <div id="formula-box"></div>
+            <div class="apparatus">
+                <div id="rod"></div>
+                <div class="bowl">
+                    <div id="layer-soap"></div>
+                    <div id="layer-oil" class="liquid-layer"></div>
+                    <div id="layer-base" class="liquid-layer"></div>
+                </div>
+                <div class="tripod"></div>
+                <div id="flame"></div>
+                <div class="burner"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="right-zone">
+    <h3 style="text-align: center; border-bottom: 2px solid #eee; padding-bottom: 10px;">🧪 HÓA CHẤT & THIẾT BỊ</h3>
+    
+    <button class="chem-btn" id="btn1" onclick="addOil()">
+        <span>🌻</span>
+        <div>Dầu thực vật<br><small>1.0 ml (Triglyceride)</small></div>
+    </button>
+
+    <button class="chem-btn" id="btn2" onclick="addNaOH()" disabled>
+        <span>🧪</span>
+        <div>Dung dịch NaOH 40%<br><small>3.0 ml (Kiềm)</small></div>
+    </button>
+
+    <button class="chem-btn" id="btn3" onclick="startHeat()" disabled>
+        <span>🔥</span>
+        <div>Đèn cồn & Khuấy<br><small>Đun sôi nhẹ trong 30 phút</small></div>
+    </button>
+
+    <button class="chem-btn" id="btn4" onclick="addWater()" disabled>
+        <span>💧</span>
+        <div>Nước cất<br><small>Giữ thể tích ổn định</small></div>
+    </button>
+
+    <button class="chem-btn" id="btn5" onclick="addNaCl()" disabled>
+        <span>🧂</span>
+        <div>NaCl bão hòa<br><small>Tách xà phòng ra khỏi dung dịch</small></div>
+    </button>
+
+    <button class="reset-btn" onclick="location.reload()">🔄 LÀM LẠI THÍ NGHIỆM</button>
+</div>
+
+<div id="qa-modal" class="modal">
+    <div class="modal-content">
+        <h3>💡 Kiến thức bổ sung</h3>
+        <p>Tại sao phải thêm nước cất liên tục trong khi đun?</p>
+        <p style="text-align: left; background: #f1f2f6; padding: 10px; border-left: 4px solid var(--success-green);">
+            <b>Giải thích:</b> Để tránh hỗn hợp bị cạn nước dẫn đến phản ứng bị dừng hoặc cháy khét.
+        </p>
+        <button onclick="closeModal()" style="padding: 10px 20px; background: var(--success-green); color:white; border:none; border-radius:5px; cursor:pointer;">Tiếp tục</button>
+    </div>
+</div>
+
+<script>
+    const oil = document.getElementById('layer-oil');
+    const base = document.getElementById('layer-base');
+    const soap = document.getElementById('layer-soap');
+    const flame = document.getElementById('flame');
+    const rod = document.getElementById('rod');
+    const formulaBox = document.getElementById('formula-box');
+    const hint = document.getElementById('hint-text');
+
+    function updateStep(stepNum) {
+        document.querySelectorAll('.step-box').forEach((box, idx) => {
+            box.classList.toggle('active', idx === stepNum - 1);
+        });
+    }
+
+    function addOil() {
+        oil.style.height = '30%';
+        hint.innerHTML = "✅ Đã thêm dầu. Bây giờ hãy thêm kiềm NaOH.";
+        document.getElementById('btn1').disabled = true;
+        document.getElementById('btn2').disabled = false;
+    }
+
+    function addNaOH() {
+        base.style.height = '60%';
+        oil.style.bottom = '60%'; // Đẩy lớp dầu lên trên vì dầu nhẹ hơn
+        hint.innerHTML = "💡 Bạn thấy không? Dầu nhẹ hơn nên nổi lên trên. Hãy bật bếp để phản ứng xảy ra.";
+        document.getElementById('btn2').disabled = true;
+        document.getElementById('btn3').disabled = false;
+    }
+
+    function startHeat() {
+        updateStep(2);
+        flame.style.display = 'block';
+        rod.classList.add('stirring');
+        hint.innerHTML = "⏳ Đang đun nóng... Đũa thủy tinh giúp các chất tiếp xúc với nhau tốt hơn.";
+        
+        setTimeout(() => {
+            // Hiệu ứng hỗn hợp đồng nhất (xà phòng hóa xong)
+            oil.style.opacity = '0';
+            base.style.height = '70%';
+            base.style.background = 'rgba(245, 245, 245, 0.9)';
+            
+            formulaBox.style.display = 'block';
+            formulaBox.innerHTML = `
+                <div style="font-size: 0.9rem; text-align: center;">
+                    $$(RCOO)_3C_3H_5 + 3NaOH \\xrightarrow{t^\\circ} 3RCOONa + C_3H_5(OH)_3$$
+                    <span style="color: var(--primary-gold)">Chất béo + Kiềm &rarr; Xà phòng + Glixerol</span>
+                </div>
+            `;
+            MathJax.typeset();
+            
+            hint.innerHTML = "✅ Phản ứng hoàn tất! Hỗn hợp đã trở nên đồng nhất.";
+            document.getElementById('btn3').disabled = true;
+            document.getElementById('btn4').disabled = false;
+        }, 3000);
+    }
+
+    function addWater() {
+        document.getElementById('qa-modal').style.display = 'flex';
+        document.getElementById('btn4').disabled = true;
+        document.getElementById('btn5').disabled = false;
+    }
+
+    function closeModal() {
+        document.getElementById('qa-modal').style.display = 'none';
+    }
+
+    function addNaCl() {
+        updateStep(3);
+        rod.classList.remove('stirring');
+        flame.style.display = 'none';
+        
+        // Hiệu ứng xà phòng kết tinh nổi lên
+        soap.style.opacity = '1';
+        soap.style.height = '40px';
+        base.style.background = 'rgba(200, 214, 229, 0.3)'; // Dung dịch dưới trong lại
+        
+        hint.innerHTML = "🎉 Thành công! Xà phòng (muối Natri của axit béo) ít tan trong nước muối nên đã kết tinh và nổi lên trên.";
+        document.getElementById('btn5').disabled = true;
+    }
+</script>
+
+</body>
+</html>
